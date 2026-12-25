@@ -2,12 +2,11 @@ import asyncio
 from typing import List
 
 from astrbot.api import logger
-from astrbot.core import astrbot_config
 from astrbot.core.agent.message import Message
 from astrbot.core.provider.entities import LLMResponse, ToolCallsResult, ToolSet
 from astrbot.core.provider.provider import Provider
 from astrbot.core.provider.register import register_provider_adapter, ProviderType
-from ..main import PROVIDER_MANAGER, LOAD_BALANCER_PROVIDER_TYPE_NAME
+from ..main import PROVIDER_MANAGER, LOAD_BALANCER_PROVIDER_TYPE_NAME, GLOBAL_CONFIG
 from .load_balance_service import LoadBalanceService
 
 # 常量定义
@@ -71,12 +70,12 @@ class LoadBalancerProvider(Provider):
         provider_config.update({"lb_node_list": lb_node_list})
         provider_config.pop("lb_weights")
 
-        for p in astrbot_config['provider_sources']:
+        for p in GLOBAL_CONFIG['provider_sources']:
             if p["id"] == provider_config["provider_source_id"]:
                 p.update({"lb_node_list": lb_node_list})
                 p.pop("lb_weights")
 
-        astrbot_config.save_config()
+        GLOBAL_CONFIG.save_config()
 
 
     def meta(self):

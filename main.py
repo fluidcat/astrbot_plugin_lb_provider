@@ -1,10 +1,10 @@
 from astrbot.api import logger
 from astrbot.api.star import Context, Star
-from astrbot.core import AstrBotConfig, astrbot_config
 
 # 硬编码provider类型名
 LOAD_BALANCER_PROVIDER_TYPE_NAME = "load_balancer_chat_completion"
 PROVIDER_MANAGER = None
+GLOBAL_CONFIG = None
 
 
 class LBProviderPlugin(Star):
@@ -16,8 +16,9 @@ class LBProviderPlugin(Star):
         self.original_load_provider = self.provider_manager.load_provider
         self.original_reload = self.provider_manager.reload
         self.original_terminate_provider = self.provider_manager.terminate_provider
-        global PROVIDER_MANAGER
+        global PROVIDER_MANAGER, GLOBAL_CONFIG
         PROVIDER_MANAGER = context.provider_manager
+        GLOBAL_CONFIG = context.get_config()
 
     async def initialize(self):
         # 强制预清理：在导入适配器前，无条件删除既有注册，确保干净状态
@@ -57,8 +58,9 @@ class LBProviderPlugin(Star):
         self.check_provider_config()
 
     async def reload_provider(self):
-        lb_ps_ids = {ps.get('id') for ps in astrbot_config.get("provider_sources") if ps.get('type') == LOAD_BALANCER_PROVIDER_TYPE_NAME}
-        for provider_conf in astrbot_config["provider"]:
+        config = self.context.get_config()
+        lb_ps_ids = {ps.get('id') for ps in config.get("provider_sources", []) if ps.get('type') == LOAD_BALANCER_PROVIDER_TYPE_NAME}
+        for provider_conf in config["provider"]:
             if provider_conf.get('provider_source_id') in lb_ps_ids:
                 try:
                     await self.provider_manager.reload(provider_conf)
